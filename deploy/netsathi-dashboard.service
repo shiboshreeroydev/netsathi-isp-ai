@@ -1,0 +1,41 @@
+# NetSathi v2.0 — Develop and design: Shiboshree Roy
+# Dashboard service (gunicorn, 1 worker). /etc/netsathi/netsathi.env must
+# contain NETSATHI_DASHBOARD_PASSWORD and NETSATHI_SECRET_KEY; the dashboard
+# refuses a non-localhost bind without a password. Default bind below is
+# 127.0.0.1 — front it with a TLS reverse proxy for LAN/WAN access and set
+# NETSATHI_COOKIE_SECURE=1 in the env file.
+[Unit]
+Description=NetSathi v2.0 dashboard (Develop and design: Shiboshree Roy)
+After=network-online.target netsathi.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=netsathi
+Group=netsathi
+WorkingDirectory=/opt/netsathi
+EnvironmentFile=/etc/netsathi/netsathi.env
+Environment=NETSATHI_DASHBOARD_HOST=127.0.0.1
+Environment=NETSATHI_DASHBOARD_PORT=8787
+Environment=NETSATHI_STORE_PATH=/var/lib/netsathi/incidents.db
+Environment=NETSATHI_AUDIT_PATH=/var/lib/netsathi/audit.jsonl
+ExecStart=/opt/netsathi/.venv/bin/gunicorn --workers 1 --threads 4 --bind 127.0.0.1:8787 --timeout 120 dashboard.app:app
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+KillSignal=SIGTERM
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ReadWritePaths=/var/lib/netsathi
+CapabilityBoundingSet=
+LockPersonality=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

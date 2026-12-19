@@ -1,0 +1,46 @@
+# NetSathi v2.0 — Develop and design: Shiboshree Roy
+# Agent loop service. Install:
+#   sudo useradd --system --home /var/lib/netsathi netsathi
+#   sudo mkdir -p /opt/netsathi /etc/netsathi /var/lib/netsathi
+#   # copy the project to /opt/netsathi, create /opt/netsathi/.venv,
+#   # write /etc/netsathi/config.json (from agent/config.example.json,
+#   # store_path/audit_path under /var/lib/netsathi) and
+#   # /etc/netsathi/netsathi.env (chmod 600) with e.g.
+#   #   NETSATHI_SSH_PASSWORD=...   NETSATHI_MIKROTIK_PASSWORD=...
+#   sudo cp deploy/netsathi.service deploy/netsathi-dashboard.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now netsathi netsathi-dashboard
+[Unit]
+Description=NetSathi v2.0 ISP AI agent (Develop and design: Shiboshree Roy)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=netsathi
+Group=netsathi
+WorkingDirectory=/opt/netsathi
+EnvironmentFile=-/etc/netsathi/netsathi.env
+Environment=NETSATHI_LOG_FORMAT=json
+ExecStart=/opt/netsathi/.venv/bin/python -m agent.loop --config /etc/netsathi/config.json
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+KillSignal=SIGTERM
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ReadWritePaths=/var/lib/netsathi
+# CAP_NET_RAW only, for the ICMP ping monitor.
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+LockPersonality=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

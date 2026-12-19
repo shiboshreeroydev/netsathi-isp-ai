@@ -1,0 +1,52 @@
+# NetSathi v2.0 — Develop and design: Shiboshree Roy
+# Usage:
+#   export NETSATHI_DASHBOARD_PASSWORD='choose-a-strong-password'
+#   export NETSATHI_SECRET_KEY="$(python3 -c 'import secrets;print(secrets.token_hex(32))')"
+#   docker compose -f deploy/docker-compose.yml up -d --build
+# Dashboard is published on 127.0.0.1 only by default; put a TLS reverse
+# proxy in front (and NETSATHI_COOKIE_SECURE=1) before LAN/WAN exposure.
+services:
+  dashboard:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: netsathi:2.0.0
+    restart: unless-stopped
+    environment:
+      NETSATHI_DASHBOARD_PASSWORD: "${NETSATHI_DASHBOARD_PASSWORD:?set NETSATHI_DASHBOARD_PASSWORD}"
+      NETSATHI_SECRET_KEY: "${NETSATHI_SECRET_KEY:?set NETSATHI_SECRET_KEY}"
+      NETSATHI_MODE: "${NETSATHI_MODE:-dry-run}"
+      NETSATHI_CONFIG: /app/deploy/config.docker.json
+      # Optional model mounts (uncomment volumes below too):
+      # NETSATHI_CHECKPOINT: /models/checkpoint
+      # NETSATHI_GGUF_PATH: /models/netsathi.gguf
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - netsathi-data:/data
+      # - ../checkpoints:/models/checkpoint:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  agent:
+    image: netsathi:2.0.0
+    depends_on: [dashboard]
+    restart: unless-stopped
+    command: ["python", "-m", "agent.loop", "--config", "/app/deploy/config.docker.json"]
+    environment:
+      NETSATHI_MODE: "${NETSATHI_MODE:-dry-run}"
+      # NETSATHI_SSH_PASSWORD / NETSATHI_MIKROTIK_PASSWORD: pass via a
+      # git-ignored .env file, never commit real secrets here.
+    volumes:
+      - netsathi-data:/data
+      # - ../checkpoints:/models/checkpoint:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]   # ICMP ping monitor
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  netsathi-data:

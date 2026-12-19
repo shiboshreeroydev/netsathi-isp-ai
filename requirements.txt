@@ -1,0 +1,12 @@
+# NetSathi v2.0 — Develop and design: Shiboshree Roy
+# Dashboard (agent core is stdlib-only)
+flask>=3.0,<4
+# Model training / PyTorch inference backend
+torch>=2.2
+# Optional: GGUF inference backend
+# llama-cpp-python
+# Optional: SSH monitor runner / richer system metrics
+# paramiko>=3.4
+# psutil>=5.9
+# Production Linux serving
+# gunicorn>=22,<24
